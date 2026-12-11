@@ -1,82 +1,116 @@
-import { watch, FSWatcher } from 'fs';
+import { execFile } from 'child_process';
 import * as vscode from 'vscode';
-import { Session, SessionReader } from './sessions';
+import { Session, SessionTracker, parseAgents } from './sessions';
 
-const DEBOUNCE_MS = 150;
-const POLL_MS = 15_000;
+const FAST_MS = 3_000;
+const SLOW_MS = 15_000;
+const TIMEOUT_MS = 15_000;
 
-/** Watches the status folder and publishes the session list when it changes. */
+/** Polls `claude agents --json` and publishes the session list when it changes. */
 export class SessionStore implements vscode.Disposable {
-  private readonly reader: SessionReader;
-  private readonly changed = new vscode.EventEmitter<Session[]>();
+  private readonly tracker = new SessionTracker();
+  private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChange = this.changed.event;
 
   private current: Session[] = [];
+  private failure?: string;
   private published = '';
-  private watcher?: FSWatcher;
   private timer?: NodeJS.Timeout;
-  private readonly poll: NodeJS.Timeout;
-  private queue = Promise.resolve();
+  private polling = false;
+  private fast = false;
   private disposed = false;
+  private working?: string;
 
-  constructor(private readonly dir: string) {
-    this.reader = new SessionReader(dir);
-    this.poll = setInterval(() => this.refresh(), POLL_MS);
-    this.refresh();
+  /** @param commands candidate claude executables, tried in order until one runs */
+  constructor(private readonly commands: () => string[]) {
+    this.schedule(0);
   }
 
   get sessions(): Session[] {
     return this.current;
   }
 
-  refresh(): void {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      this.queue = this.queue.then(() => this.load());
-    }, DEBOUNCE_MS);
+  /** Why the last poll failed, if it did. */
+  get error(): string | undefined {
+    return this.failure;
   }
 
-  async forget(id: string): Promise<void> {
-    await this.reader.forget(id);
+  /** Polls every few seconds while the list is on screen, and less often otherwise. */
+  setFast(fast: boolean): void {
+    this.fast = fast;
+    if (fast) this.refresh();
+  }
+
+  refresh(): void {
+    this.schedule(0);
+  }
+
+  /** Looks for the CLI again, after its setting changed. */
+  resetCommand(): void {
+    this.working = undefined;
     this.refresh();
   }
 
   dispose(): void {
     this.disposed = true;
-    clearInterval(this.poll);
     clearTimeout(this.timer);
-    this.watcher?.close();
     this.changed.dispose();
   }
 
-  /** The folder appears with the first event, and may be deleted later. */
-  private ensureWatcher(): void {
-    if (this.watcher || this.disposed) return;
+  private schedule(delay: number): void {
+    clearTimeout(this.timer);
+    if (!this.disposed) this.timer = setTimeout(() => void this.poll(), delay);
+  }
+
+  private async poll(): Promise<void> {
+    if (this.polling) return;
+    this.polling = true;
     try {
-      const watcher = watch(this.dir, () => this.refresh());
-      watcher.on('error', () => {
-        watcher.close();
-        if (this.watcher === watcher) this.watcher = undefined;
-      });
-      this.watcher = watcher;
-    } catch {
-      // not there yet, the next poll tries again
+      const output = await this.agentsJson();
+      this.publish(this.tracker.update(parseAgents(output)), undefined);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.publish(this.current, message.split('\n')[0]);
+    } finally {
+      this.polling = false;
+      this.schedule(this.fast ? FAST_MS : SLOW_MS);
     }
   }
 
-  private async load(): Promise<void> {
-    if (this.disposed) return;
-    this.ensureWatcher();
-    const hours = vscode.workspace.getConfiguration('claudeSessionStatus').get<number>('hideAfterHours', 12);
-    try {
-      const sessions = await this.reader.read(hours * 3_600_000);
-      const serialized = JSON.stringify(sessions);
-      if (this.disposed || serialized === this.published) return;
-      this.current = sessions;
-      this.published = serialized;
-      this.changed.fire(sessions);
-    } catch (error) {
-      console.error('Claude Session Status: reading sessions failed', error);
+  private async agentsJson(): Promise<string> {
+    const candidates = this.working ? [this.working] : this.commands();
+    let missing: Error | undefined;
+    for (const command of candidates) {
+      try {
+        const output = await run(command);
+        this.working = command;
+        return output;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        missing = error as Error;
+      }
     }
+    this.working = undefined;
+    throw new Error(`Claude Code CLI not found (${missing?.message ?? 'no candidates'}). Set claudeSessionStatus.claudePath.`);
   }
+
+  private publish(sessions: Session[], failure: string | undefined): void {
+    const serialized = JSON.stringify([sessions, failure]);
+    if (this.disposed || serialized === this.published) return;
+    this.current = sessions;
+    this.failure = failure;
+    this.published = serialized;
+    this.changed.fire();
+  }
+}
+
+function run(command: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      command,
+      ['agents', '--json'],
+      { timeout: TIMEOUT_MS, windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
+      (error, stdout) => (error ? reject(error) : resolve(stdout)),
+    );
+  });
 }

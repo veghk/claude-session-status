@@ -3,13 +3,12 @@
 
   const LABELS = {
     permission: 'Needs permission',
-    question: 'Asking',
+    input: 'Needs input',
     working: 'Working',
-    error: 'Error',
-    interrupted: 'Interrupted',
-    done: 'Done',
+    failed: 'Failed',
     idle: 'Idle',
-    inactive: 'Not started',
+    done: 'Done',
+    stopped: 'Stopped',
   };
 
   const list = document.getElementById('sessions');
@@ -17,22 +16,21 @@
   const banner = document.getElementById('banner');
   const rows = new Map();
   let sessions = [];
+  let loaded = false;
 
   window.addEventListener('message', (event) => {
     const message = event.data;
     if (message.type !== 'update') return;
     sessions = message.sessions;
-    banner.hidden = message.hooksInstalled;
+    loaded = true;
+    banner.textContent = message.error ? `Could not read the sessions: ${message.error}` : '';
+    banner.hidden = !message.error;
     render();
   });
 
-  document.getElementById('install').addEventListener('click', () => vscode.postMessage({ type: 'install' }));
-
   list.addEventListener('click', (event) => {
     const row = event.target.closest('li');
-    if (!row) return;
-    const type = event.target.closest('.forget') ? 'forget' : 'open';
-    vscode.postMessage({ type, id: row.dataset.id });
+    if (row) vscode.postMessage({ type: 'open', id: row.dataset.id });
   });
 
   list.addEventListener('keydown', (event) => {
@@ -58,21 +56,16 @@
       fillRow(row, session);
       if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
     });
-    empty.hidden = sessions.length > 0;
+    empty.hidden = !loaded || sessions.length > 0;
   }
 
   function createRow(id) {
     const row = element('li', 'session');
     row.dataset.id = id;
     row.tabIndex = 0;
-
     const text = element('div', 'text');
     text.append(element('div', 'title'), element('div', 'path'));
-
-    const forget = element('button', 'forget', '×');
-    forget.title = 'Remove from the list';
-
-    row.append(element('span', 'dot'), text, element('span', 'label'), element('span', 'age'), forget);
+    row.append(element('span', 'dot'), text, element('span', 'label'), element('span', 'age'));
     rows.set(id, row);
     return row;
   }
@@ -81,12 +74,9 @@
     row.className = `session state-${session.state}`;
     row.title = session.cwd;
     setText(row, '.title', session.title);
-    setText(row, '.path', session.tabOnly ? 'open the tab to start it' : shortPath(session.cwd));
-    setText(row, '.label', LABELS[session.state]);
-    setText(row, '.age', session.tabOnly ? '' : age(session.since));
-    const forget = row.querySelector('.forget');
-    forget.hidden = Boolean(session.tabOnly);
-    forget.setAttribute('aria-label', `Remove ${session.title} from the list`);
+    setText(row, '.path', shortPath(session.cwd));
+    setText(row, '.label', LABELS[session.state] ?? session.state);
+    setText(row, '.age', age(session.since));
   }
 
   function setText(row, selector, text) {
@@ -94,10 +84,9 @@
     if (node.textContent !== text) node.textContent = text;
   }
 
-  function element(tag, className, text) {
+  function element(tag, className) {
     const node = document.createElement(tag);
     node.className = className;
-    if (text !== undefined) node.textContent = text;
     return node;
   }
 

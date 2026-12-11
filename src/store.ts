@@ -1,6 +1,7 @@
 import { execFile } from 'child_process';
+import { EventEmitter } from 'events';
 import * as fs from 'fs';
-import * as vscode from 'vscode';
+import type { Disposable } from 'vscode';
 import { Session, SessionTracker, parseAgents } from './sessions';
 
 const FAST_MS = 3_000;
@@ -13,10 +14,11 @@ const TIMEOUT_MS = 15_000;
  * Reads `claude agents --json` whenever a session file changes, and publishes the session list when it changes.
  * Without a session folder to watch it polls instead.
  */
-export class SessionStore implements vscode.Disposable {
+export type RunCli = (command: string) => Promise<string>;
+
+export class SessionStore implements Disposable {
   private readonly tracker = new SessionTracker();
-  private readonly changed = new vscode.EventEmitter<void>();
-  readonly onDidChange = this.changed.event;
+  private readonly changed = new EventEmitter();
 
   private current: Session[] = [];
   private failure?: string;
@@ -32,12 +34,19 @@ export class SessionStore implements vscode.Disposable {
   /**
    * @param commands candidate claude executables, tried in order until one runs
    * @param sessionDir folder where each running session keeps a file
+   * @param run runs `<command> agents --json` and resolves with its output
    */
   constructor(
     private readonly commands: () => string[],
     private readonly sessionDir: string,
+    private readonly run: RunCli = runAgents,
   ) {
     this.schedule(0);
+  }
+
+  onDidChange(listener: () => void): Disposable {
+    this.changed.on('change', listener);
+    return { dispose: () => this.changed.off('change', listener) };
   }
 
   get sessions(): Session[] {
@@ -69,7 +78,7 @@ export class SessionStore implements vscode.Disposable {
     this.disposed = true;
     clearTimeout(this.timer);
     this.watcher?.close();
-    this.changed.dispose();
+    this.changed.removeAllListeners();
   }
 
   private schedule(delay: number): void {
@@ -120,7 +129,7 @@ export class SessionStore implements vscode.Disposable {
     let missing: Error | undefined;
     for (const command of candidates) {
       try {
-        const output = await run(command);
+        const output = await this.run(command);
         this.working = command;
         return output;
       } catch (error) {
@@ -138,11 +147,11 @@ export class SessionStore implements vscode.Disposable {
     this.current = sessions;
     this.failure = failure;
     this.published = serialized;
-    this.changed.fire();
+    this.changed.emit('change');
   }
 }
 
-function run(command: string): Promise<string> {
+function runAgents(command: string): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       command,

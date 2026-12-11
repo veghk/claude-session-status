@@ -17,7 +17,8 @@ body {
 }
 
 .banner[hidden],
-.empty[hidden] {
+.empty[hidden],
+.forget[hidden] {
   display: none;
 }
 
@@ -148,7 +149,8 @@ body {
 }
 
 .state-interrupted,
-.state-idle {
+.state-idle,
+.state-inactive {
   --state-color: var(--vscode-disabledForeground);
 }
 

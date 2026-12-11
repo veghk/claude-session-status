@@ -5,7 +5,8 @@ export type SessionState =
   | 'error'
   | 'interrupted'
   | 'done'
-  | 'idle';
+  | 'idle'
+  | 'inactive';
 
 /** What hook.sh writes for each session. */
 export interface HookRecord {
@@ -47,7 +48,7 @@ export function needsAttention(state: SessionState): boolean {
   return state === 'permission' || state === 'question';
 }
 
-const ORDER: SessionState[] = ['permission', 'question', 'working', 'error', 'interrupted', 'done', 'idle'];
+const ORDER: SessionState[] = ['permission', 'question', 'working', 'error', 'interrupted', 'done', 'idle', 'inactive'];
 
 export function stateRank(state: SessionState): number {
   return ORDER.indexOf(state);

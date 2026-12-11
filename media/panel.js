@@ -9,6 +9,7 @@
     interrupted: 'Interrupted',
     done: 'Done',
     idle: 'Idle',
+    inactive: 'Not started',
   };
 
   const list = document.getElementById('sessions');
@@ -80,10 +81,12 @@
     row.className = `session state-${session.state}`;
     row.title = session.cwd;
     setText(row, '.title', session.title);
-    setText(row, '.path', shortPath(session.cwd));
+    setText(row, '.path', session.tabOnly ? 'open the tab to start it' : shortPath(session.cwd));
     setText(row, '.label', LABELS[session.state]);
-    setText(row, '.age', age(session.since));
-    row.querySelector('.forget').setAttribute('aria-label', `Remove ${session.title} from the list`);
+    setText(row, '.age', session.tabOnly ? '' : age(session.since));
+    const forget = row.querySelector('.forget');
+    forget.hidden = Boolean(session.tabOnly);
+    forget.setAttribute('aria-label', `Remove ${session.title} from the list`);
   }
 
   function setText(row, selector, text) {

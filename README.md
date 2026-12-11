@@ -15,8 +15,11 @@ A small VS Code tab that lists your Claude Code sessions and what each one is do
 | Interrupted | You stopped the turn |
 | Error | The turn ended with an API error |
 | Idle | The session started but has no prompt yet |
+| Not started | A Claude Code tab whose session has not started yet, for example after a window reload |
 
 Sessions that are waiting for you are listed first, with the longest wait on top. The tab title and the status bar show how many are waiting. Click a row to switch to that session's Claude Code tab.
+
+After a window reload, Claude Code starts a tab's session only when you open the tab, so until then the session cannot report anything. The list still shows these tabs, as Not started.
 
 Sessions from the Claude Code extension and from the terminal both show up, whichever VS Code window they run in.
 
@@ -28,7 +31,7 @@ Nothing leaves your machine. The only other thing the extension reads is the ses
 
 ## Getting started
 
-1. Install the extension: download the `.vsix` from [Releases](https://github.com/veghk/claude-session-status/releases), then run `code --install-extension claude-session-status-0.1.0.vsix`.
+1. Install the extension: download the `.vsix` from [Releases](https://github.com/veghk/claude-session-status/releases), then run `code --install-extension claude-session-status-<version>.vsix`.
 2. Run **Claude Session Status: Open Claude Sessions** from the Command Palette.
 3. Click **Install hooks** in the banner.
 
@@ -52,7 +55,7 @@ Run **Claude Session Status: Remove Hooks** first, then uninstall the extension.
 
 ## Known limitations
 
-- Switching to a session uses an internal command of the Claude Code extension, so it works only when the session is open in a tab of the current window.
+- Clicking a row switches to the session's tab only in the current window. Sessions in the terminal or in another window just show their state.
 - Claude Code sends no event when you allow a tool call, so the row keeps saying Needs permission until that tool finishes.
 - Each hooked tool call starts bash once. That takes about 45 ms with Git Bash on Windows and a few ms on macOS and Linux.
 - If a session is killed without ending properly, it stays in the list until it is older than `hideAfterHours`. Hover over it and click the × to remove it.

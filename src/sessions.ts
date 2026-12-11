@@ -9,6 +9,8 @@ export interface Session {
   since: number;
   title: string;
   cwd: string;
+  /** A Claude Code tab whose session has not started since VS Code opened. */
+  tabOnly?: boolean;
 }
 
 export interface Entry {

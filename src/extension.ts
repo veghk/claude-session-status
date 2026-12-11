@@ -6,9 +6,12 @@ import { PANEL_VIEW_TYPE, PanelHost, SessionsPanel } from './panel';
 import { Session } from './sessions';
 import { needsAttention } from './state';
 import { SessionStore } from './store';
-import { tabLabelMatches } from './tabs';
+import { tabLabelMatches, withOpenTabs } from './tabs';
 
 const CLAUDE_PANEL_VIEW_TYPE = 'claudeVSCodePanel';
+const FOCUS_GROUP_COMMANDS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'].map(
+  (n) => `workbench.action.focus${n}EditorGroup`,
+);
 
 export function activate(context: vscode.ExtensionContext): void {
   const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
@@ -17,6 +20,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const host: PanelHost = {
     store,
+    sessions: () => withOpenTabs(store.sessions, claudeTabs().map((tab) => tab.label)),
     hooksInstalled: async () => (await installer.status()) !== 'missing',
     installHooks: () => installHooks(installer),
     openSession,
@@ -74,23 +78,26 @@ async function uninstallHooks(installer: HookInstaller): Promise<void> {
 
 /** Brings the session's Claude Code tab to front, if this window has it open. */
 async function openSession(session: Session): Promise<void> {
-  const isOpenHere = vscode.window.tabGroups.all
-    .flatMap((group) => group.tabs)
-    .some(
-      (tab) =>
-        tab.input instanceof vscode.TabInputWebview &&
-        tab.input.viewType.endsWith(CLAUDE_PANEL_VIEW_TYPE) &&
-        tabLabelMatches(tab.label, session.title),
-    );
-  if (!isOpenHere) {
+  const tab = claudeTabs().find((t) =>
+    session.tabOnly ? session.id === `tab:${t.label}` : tabLabelMatches(t.label, session.title),
+  );
+  if (!tab) {
     vscode.window.showInformationMessage(`"${session.title}" is not open in a Claude Code tab in this window.`);
     return;
   }
   try {
-    await vscode.commands.executeCommand('claude-vscode.editor.open', session.id);
+    const focusGroup = FOCUS_GROUP_COMMANDS[tab.group.viewColumn - 1];
+    if (focusGroup) await vscode.commands.executeCommand(focusGroup);
+    await vscode.commands.executeCommand('workbench.action.openEditorAtIndex', tab.group.tabs.indexOf(tab));
   } catch (error) {
     vscode.window.showErrorMessage(`Could not switch to the session: ${errorText(error)}`);
   }
+}
+
+function claudeTabs(): vscode.Tab[] {
+  return vscode.window.tabGroups.all
+    .flatMap((group) => group.tabs)
+    .filter((tab) => tab.input instanceof vscode.TabInputWebview && tab.input.viewType.endsWith(CLAUDE_PANEL_VIEW_TYPE));
 }
 
 function statusBar(store: SessionStore): vscode.Disposable {

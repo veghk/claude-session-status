@@ -2,7 +2,7 @@
   "name": "claude-session-status",
   "displayName": "Claude Session Status",
   "description": "A compact tab that shows what each Claude Code session is doing: working, asking a question, waiting for permission or done.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "veghk",
   "license": "MIT",
   "icon": "media/icon.png",

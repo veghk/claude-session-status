@@ -9,6 +9,8 @@ const TITLE = 'Claude Sessions';
 
 export interface PanelHost {
   readonly store: SessionStore;
+  /** The store's sessions plus the Claude Code tabs of this window that have not started. */
+  sessions(): Session[];
   hooksInstalled(): Promise<boolean>;
   installHooks(): Promise<void>;
   openSession(session: Session): Promise<void>;
@@ -55,6 +57,7 @@ export class SessionsPanel implements vscode.Disposable {
       panel.onDidDispose(() => this.dispose()),
       panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.onMessage(message)),
       host.store.onDidChange(() => this.post()),
+      vscode.window.tabGroups.onDidChangeTabs(() => this.post()),
     );
   }
 
@@ -64,7 +67,7 @@ export class SessionsPanel implements vscode.Disposable {
   }
 
   private async onMessage(message: WebviewMessage): Promise<void> {
-    const session = 'id' in message ? this.host.store.sessions.find((s) => s.id === message.id) : undefined;
+    const session = 'id' in message ? this.host.sessions().find((s) => s.id === message.id) : undefined;
     switch (message.type) {
       case 'ready':
         await this.checkHooks();
@@ -76,7 +79,7 @@ export class SessionsPanel implements vscode.Disposable {
         if (session) await this.host.openSession(session);
         break;
       case 'forget':
-        if (session) await this.host.store.forget(session.id);
+        if (session && !session.tabOnly) await this.host.store.forget(session.id);
         break;
     }
   }
@@ -87,7 +90,7 @@ export class SessionsPanel implements vscode.Disposable {
   }
 
   private post(): void {
-    const sessions = this.host.store.sessions;
+    const sessions = this.host.sessions();
     const waiting = sessions.filter((s) => needsAttention(s.state)).length;
     this.panel.title = waiting > 0 ? `${TITLE} (${waiting})` : TITLE;
     void this.panel.webview.postMessage({ type: 'update', sessions, hooksInstalled: this.hooksInstalled });

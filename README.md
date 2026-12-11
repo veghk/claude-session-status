@@ -80,3 +80,5 @@ npm run package
 ## License
 
 [MIT](LICENSE)
+
+Not affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.

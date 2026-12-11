@@ -29,3 +29,16 @@ Press F5 in VS Code to start an Extension Development Host with the extension lo
 Keep pull requests small and focused, add a test when you change how a state is worked out, and add a line to `CHANGELOG.md`.
 
 Issues labelled [good first issue](https://github.com/veghk/claude-session-status/labels/good%20first%20issue) are a good place to start.
+
+## Releasing
+
+1. Bump the version in `package.json` and `package-lock.json`, and add its section to `CHANGELOG.md`.
+2. Run `npm test` and `npm run e2e`, then build the package with `npx vsce package`.
+3. Tag the commit `vX.Y.Z`, push the tag and attach the `.vsix` to a GitHub release.
+4. Publish the same `.vsix` with the publisher tokens in `VSCE_PAT` and `OVSX_PAT`:
+
+```sh
+npx vsce publish --packagePath claude-session-status-X.Y.Z.vsix
+npx ovsx publish claude-session-status-X.Y.Z.vsix
+```
+

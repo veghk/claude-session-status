@@ -1,0 +1,165 @@
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--vscode-inputValidation-warningBackground);
+  border-bottom: 1px solid var(--vscode-inputValidation-warningBorder);
+}
+
+.banner[hidden],
+.empty[hidden] {
+  display: none;
+}
+
+.banner button {
+  flex: none;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 2px;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  font: inherit;
+  cursor: pointer;
+}
+
+.banner button:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.sessions {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.session {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto 3ch 16px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.session:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.session:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state-color);
+}
+
+.text {
+  min-width: 0;
+}
+
+.title,
+.path {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.path,
+.age {
+  color: var(--vscode-descriptionForeground);
+  font-size: 0.9em;
+}
+
+.label {
+  color: var(--state-color);
+  font-size: 0.9em;
+}
+
+.age {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.forget {
+  visibility: hidden;
+  padding: 0;
+  border: none;
+  color: var(--vscode-descriptionForeground);
+  background: none;
+  font-size: 1.1em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.forget:hover {
+  color: var(--vscode-foreground);
+}
+
+.session:hover .forget,
+.session:focus-within .forget {
+  visibility: visible;
+}
+
+.empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.state-permission,
+.state-question {
+  --state-color: var(--vscode-charts-orange);
+}
+
+.state-permission .label,
+.state-question .label {
+  font-weight: 600;
+}
+
+.state-permission .dot,
+.state-question .dot {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.state-working {
+  --state-color: var(--vscode-charts-blue);
+}
+
+.state-done {
+  --state-color: var(--vscode-charts-green);
+}
+
+.state-error {
+  --state-color: var(--vscode-charts-red);
+}
+
+.state-interrupted,
+.state-idle {
+  --state-color: var(--vscode-disabledForeground);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none !important;
+  }
+}

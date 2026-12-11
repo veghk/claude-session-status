@@ -1,0 +1,70 @@
+# Claude Session Status
+
+A small VS Code tab that lists your Claude Code sessions and what each one is doing right now, so you can tell at a glance which one is waiting for you.
+
+![Claude Sessions tab](media/screenshot.png)
+
+## What it shows
+
+| State | Meaning |
+| --- | --- |
+| Needs permission | Claude is waiting for you to allow a tool call |
+| Asking | Claude asked you a question |
+| Working | Claude is busy with a turn |
+| Done | The turn finished |
+| Interrupted | You stopped the turn |
+| Error | The turn ended with an API error |
+| Idle | The session started but has no prompt yet |
+
+Sessions that are waiting for you are listed first, with the longest wait on top. The tab title and the status bar show how many are waiting. Click a row to switch to that session's Claude Code tab.
+
+Sessions from the Claude Code extension and from the terminal both show up, whichever VS Code window they run in.
+
+## How it works
+
+The extension adds a few [hooks](https://code.claude.com/docs/en/hooks) to `~/.claude/settings.json`. Claude Code runs them when a session changes state, and they call a short bash script that keeps the latest event of each session in a small file under `~/.claude/session-status/sessions/`. The tab watches that folder.
+
+Nothing leaves your machine. The only other thing the extension reads is the session transcript, to get the session title.
+
+## Getting started
+
+1. Install the extension: download the `.vsix` from [Releases](https://github.com/veghk/claude-session-status/releases), then run `code --install-extension claude-session-status-0.1.0.vsix`.
+2. Run **Claude Session Status: Open Claude Sessions** from the Command Palette.
+3. Click **Install hooks** in the banner.
+
+Claude Code picks up the hooks right away, so running sessions show up as soon as they do something.
+
+## Requirements
+
+- Claude Code with hooks. Tested with 2.1.341; older versions may not know every hook event the extension uses.
+- bash. On Windows, that is Git Bash from Git for Windows, which Claude Code uses as well.
+
+## Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `claudeSessionStatus.hideAfterHours` | `12` | Hide sessions that reported nothing for this many hours |
+| `claudeSessionStatus.statusBar` | `true` | Show the waiting and working counts in the status bar |
+
+## Uninstalling
+
+Run **Claude Session Status: Remove Hooks** first, then uninstall the extension. This takes only the extension's own entries out of `settings.json`. You can delete `~/.claude/session-status` afterwards.
+
+## Known limitations
+
+- Switching to a session uses an internal command of the Claude Code extension, so it works only when the session is open in a tab of the current window.
+- Claude Code sends no event when you allow a tool call, so the row keeps saying Needs permission until that tool finishes.
+- Each hooked tool call starts bash once. That takes about 45 ms with Git Bash on Windows and a few ms on macOS and Linux.
+- If a session is killed without ending properly, it stays in the list until it is older than `hideAfterHours`. Hover over it and click the × to remove it.
+
+## Development
+
+```sh
+npm install
+npm test
+npm run package
+```
+
+## License
+
+[MIT](LICENSE)

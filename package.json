@@ -1,0 +1,82 @@
+{
+  "name": "claude-session-status",
+  "displayName": "Claude Session Status",
+  "description": "A compact tab that shows what each Claude Code session is doing: working, asking a question, waiting for permission or done.",
+  "version": "0.1.0",
+  "publisher": "veghk",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/veghk/claude-session-status.git"
+  },
+  "bugs": {
+    "url": "https://github.com/veghk/claude-session-status/issues"
+  },
+  "homepage": "https://github.com/veghk/claude-session-status#readme",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "agents",
+    "sessions",
+    "status"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onWebviewPanel:claudeSessionStatus.panel"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "claudeSessionStatus.open",
+        "title": "Open Claude Sessions",
+        "category": "Claude Session Status"
+      },
+      {
+        "command": "claudeSessionStatus.installHooks",
+        "title": "Install Hooks",
+        "category": "Claude Session Status"
+      },
+      {
+        "command": "claudeSessionStatus.uninstallHooks",
+        "title": "Remove Hooks",
+        "category": "Claude Session Status"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Session Status",
+      "properties": {
+        "claudeSessionStatus.hideAfterHours": {
+          "type": "number",
+          "default": 12,
+          "minimum": 1,
+          "description": "Hide sessions that reported nothing for this many hours."
+        },
+        "claudeSessionStatus.statusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the number of waiting and working sessions in the status bar."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test": "npm run compile && node --test \"out/test/*.test.js\"",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.6.0"
+  }
+}

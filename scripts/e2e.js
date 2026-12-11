@@ -66,6 +66,16 @@ async function run() {
   }
   await snap('02-clicked');
 
+  // a group the user shrank to its minimum keeps its size
+  await shrinkGroup(0);
+  const sizes = await groupWidths();
+  await clickRow('e2e-one');
+  await page.waitForTimeout(3000);
+  check('click on a session in a shrunk group shows its tab', (await activeTabs()).includes('e2e-one'), await activeTabs());
+  const after = await groupWidths();
+  check('click keeps the group sizes', after.every((w, i) => Math.abs(w - sizes[i]) <= 2), { before: sizes, after });
+  await snap('02b-shrunk');
+
   await focusPanel();
   await command('View: Move Editor Group Left');
   await page.waitForTimeout(3000);
@@ -188,6 +198,19 @@ async function waitForRows(test, ms = 60_000) {
 async function clickRow(title) {
   const frame = await panelFrame();
   await frame.locator('#sessions li', { has: frame.locator('.title', { hasText: new RegExp(`^${title}$`) }) }).click();
+}
+
+async function groupWidths() {
+  return page.$$eval('.editor-group-container', (all) => all.map((g) => Math.round(g.getBoundingClientRect().width)));
+}
+
+async function shrinkGroup(index) {
+  const box = await page.locator('.editor-group-container').nth(index).boundingBox();
+  await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 5, box.y + box.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
 }
 
 // HTML5 drag events, as Playwright's mouse does not start VS Code's tab drag

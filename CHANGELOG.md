@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Keep the editor group sizes when a click switches to a tab in a group shrunk to its minimum
+
 ## 0.2.2
 
 - Switch to a running session's tab directly instead of through a `vscode://` link, which did not always reach the window

@@ -71,9 +71,17 @@ async function openSession(session: Session): Promise<void> {
     return;
   }
   // showing a tab also starts a session that is not running yet
-  const focusGroup = FOCUS_GROUP_COMMANDS[tab.group.viewColumn - 1];
-  if (focusGroup) await vscode.commands.executeCommand(focusGroup);
+  if (!tab.group.isActive) await focusGroupKeepingSizes(tab.group);
   await vscode.commands.executeCommand('workbench.action.openEditorAtIndex', tab.group.tabs.indexOf(tab));
+}
+
+/** Focusing a group expands it when it is shrunk to its minimum, so the sizes are put back after. */
+async function focusGroupKeepingSizes(group: vscode.TabGroup): Promise<void> {
+  const focusGroup = FOCUS_GROUP_COMMANDS[group.viewColumn - 1];
+  if (!focusGroup) return;
+  const layout = await vscode.commands.executeCommand<unknown>('vscode.getEditorLayout');
+  await vscode.commands.executeCommand(focusGroup);
+  if (layout) await vscode.commands.executeCommand('vscode.setEditorLayout', layout);
 }
 
 function claudeTabs(): vscode.Tab[] {

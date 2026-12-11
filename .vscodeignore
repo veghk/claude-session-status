@@ -7,4 +7,5 @@ tsconfig.json
 .gitignore
 .gitattributes
 media/screenshot.png
+media/statusbar.png
 media/demo.gif

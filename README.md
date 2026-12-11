@@ -24,6 +24,10 @@ A small VS Code tab that lists your Claude Code sessions and what each one is do
 
 Sessions that are waiting for you are listed first, with the longest wait on top. The tab title and the status bar show how many are waiting. Click a row to switch to that session's Claude Code tab.
 
+The status bar counts the sessions that are waiting or working, even while the tab is closed, and turns yellow while any of them is waiting. Click it to open the tab.
+
+![Status bar: 1 waiting, 3 working](media/statusbar.png)
+
 Every running session shows up: tabs of the Claude Code extension in any VS Code window, terminal sessions and background sessions.
 
 After a window reload, VS Code starts the session of a Claude Code tab only when you open the tab. Until then the list shows that tab as Not started, and clicking it opens the tab.

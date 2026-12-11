@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Read the sessions from `claude agents --json`, the documented interface, instead of hooks and transcripts
+- Tell sessions apart by session id, so renaming a session keeps its row
+- Open a session by id through the Claude Code extension's documented link
+- Remove the hooks and files that 0.1.x installed
+
 ## 0.1.1
 
 - List the Claude Code tabs whose session has not started yet, as after a window reload

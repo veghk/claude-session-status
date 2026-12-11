@@ -9,24 +9,15 @@ const TITLE = 'Claude Sessions';
 
 export interface PanelHost {
   readonly store: SessionStore;
-  /** The store's sessions plus the Claude Code tabs of this window that have not started. */
-  sessions(): Session[];
-  hooksInstalled(): Promise<boolean>;
-  installHooks(): Promise<void>;
   openSession(session: Session): Promise<void>;
 }
 
-type WebviewMessage =
-  | { type: 'ready' }
-  | { type: 'install' }
-  | { type: 'open'; id: string }
-  | { type: 'forget'; id: string };
+type WebviewMessage = { type: 'ready' } | { type: 'open'; id: string };
 
 export class SessionsPanel implements vscode.Disposable {
   private static current?: SessionsPanel;
 
   private readonly disposables: vscode.Disposable[] = [];
-  private hooksInstalled = true;
 
   static show(extensionUri: vscode.Uri, host: PanelHost): void {
     if (SessionsPanel.current) {
@@ -42,10 +33,6 @@ export class SessionsPanel implements vscode.Disposable {
     SessionsPanel.current = new SessionsPanel(panel, extensionUri, host);
   }
 
-  static async refreshHooksState(): Promise<void> {
-    await SessionsPanel.current?.checkHooks();
-  }
-
   private constructor(
     private readonly panel: vscode.WebviewPanel,
     extensionUri: vscode.Uri,
@@ -53,47 +40,36 @@ export class SessionsPanel implements vscode.Disposable {
   ) {
     panel.iconPath = vscode.Uri.joinPath(extensionUri, 'media', 'tab-icon.svg');
     panel.webview.html = html(panel.webview, extensionUri);
+    host.store.setFast(panel.visible);
     this.disposables.push(
       panel.onDidDispose(() => this.dispose()),
+      panel.onDidChangeViewState(() => host.store.setFast(panel.visible)),
       panel.webview.onDidReceiveMessage((message: WebviewMessage) => this.onMessage(message)),
       host.store.onDidChange(() => this.post()),
-      vscode.window.tabGroups.onDidChangeTabs(() => this.post()),
     );
   }
 
   dispose(): void {
-    if (SessionsPanel.current === this) SessionsPanel.current = undefined;
     this.disposables.forEach((d) => d.dispose());
+    if (SessionsPanel.current !== this) return;
+    SessionsPanel.current = undefined;
+    this.host.store.setFast(false);
   }
 
   private async onMessage(message: WebviewMessage): Promise<void> {
-    const session = 'id' in message ? this.host.sessions().find((s) => s.id === message.id) : undefined;
-    switch (message.type) {
-      case 'ready':
-        await this.checkHooks();
-        break;
-      case 'install':
-        await this.host.installHooks();
-        break;
-      case 'open':
-        if (session) await this.host.openSession(session);
-        break;
-      case 'forget':
-        if (session && !session.tabOnly) await this.host.store.forget(session.id);
-        break;
+    if (message.type === 'ready') {
+      this.post();
+      return;
     }
-  }
-
-  private async checkHooks(): Promise<void> {
-    this.hooksInstalled = await this.host.hooksInstalled();
-    this.post();
+    const session = this.host.store.sessions.find((s) => s.id === message.id);
+    if (session) await this.host.openSession(session);
   }
 
   private post(): void {
-    const sessions = this.host.sessions();
+    const { sessions, error } = this.host.store;
     const waiting = sessions.filter((s) => needsAttention(s.state)).length;
     this.panel.title = waiting > 0 ? `${TITLE} (${waiting})` : TITLE;
-    void this.panel.webview.postMessage({ type: 'update', sessions, hooksInstalled: this.hooksInstalled });
+    void this.panel.webview.postMessage({ type: 'update', sessions, error });
   }
 }
 
@@ -114,12 +90,9 @@ function html(webview: vscode.Webview, extensionUri: vscode.Uri): string {
   <title>${TITLE}</title>
 </head>
 <body>
-  <div id="banner" class="banner" hidden>
-    <span>Status hooks are not installed, so Claude Code sessions report nothing yet.</span>
-    <button id="install">Install hooks</button>
-  </div>
+  <div id="banner" class="banner" hidden></div>
   <ul id="sessions" class="sessions"></ul>
-  <p id="empty" class="empty" hidden>No Claude Code sessions in the last hours.</p>
+  <p id="empty" class="empty" hidden>No Claude Code sessions are running.</p>
   <script nonce="${nonce}" src="${media('panel.js')}"></script>
 </body>
 </html>`;

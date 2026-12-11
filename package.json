@@ -2,7 +2,7 @@
   "name": "claude-session-status",
   "displayName": "Claude Session Status",
   "description": "A compact tab that shows what each Claude Code session is doing: working, asking a question, waiting for permission or done.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "veghk",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -25,7 +25,9 @@
     "claude code",
     "agents",
     "sessions",
-    "status"
+    "status",
+    "ai",
+    "anthropic"
   ],
   "main": "./out/extension.js",
   "activationEvents": [
@@ -38,31 +40,20 @@
         "command": "claudeSessionStatus.open",
         "title": "Open Claude Sessions",
         "category": "Claude Session Status"
-      },
-      {
-        "command": "claudeSessionStatus.installHooks",
-        "title": "Install Hooks",
-        "category": "Claude Session Status"
-      },
-      {
-        "command": "claudeSessionStatus.uninstallHooks",
-        "title": "Remove Hooks",
-        "category": "Claude Session Status"
       }
     ],
     "configuration": {
       "title": "Claude Session Status",
       "properties": {
-        "claudeSessionStatus.hideAfterHours": {
-          "type": "number",
-          "default": 12,
-          "minimum": 1,
-          "description": "Hide sessions that reported nothing for this many hours."
-        },
         "claudeSessionStatus.statusBar": {
           "type": "boolean",
           "default": true,
           "description": "Show the number of waiting and working sessions in the status bar."
+        },
+        "claudeSessionStatus.claudePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path of the Claude Code CLI. Leave empty to use claude from the PATH, or else the copy inside the Claude Code extension."
         }
       }
     }

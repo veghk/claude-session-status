@@ -7,35 +7,16 @@ body {
 }
 
 .banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   padding: 8px 12px;
   background: var(--vscode-inputValidation-warningBackground);
   border-bottom: 1px solid var(--vscode-inputValidation-warningBorder);
 }
 
 .banner[hidden],
-.empty[hidden],
-.forget[hidden] {
+.empty[hidden] {
   display: none;
 }
 
-.banner button {
-  flex: none;
-  padding: 4px 10px;
-  border: none;
-  border-radius: 2px;
-  color: var(--vscode-button-foreground);
-  background: var(--vscode-button-background);
-  font: inherit;
-  cursor: pointer;
-}
-
-.banner button:hover {
-  background: var(--vscode-button-hoverBackground);
-}
 
 .sessions {
   margin: 0;
@@ -45,7 +26,7 @@ body {
 
 .session {
   display: grid;
-  grid-template-columns: 12px minmax(0, 1fr) auto 3ch 16px;
+  grid-template-columns: 12px minmax(0, 1fr) auto 3ch;
   align-items: center;
   gap: 10px;
   padding: 6px 12px;
@@ -95,25 +76,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.forget {
-  visibility: hidden;
-  padding: 0;
-  border: none;
-  color: var(--vscode-descriptionForeground);
-  background: none;
-  font-size: 1.1em;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.forget:hover {
-  color: var(--vscode-foreground);
-}
-
-.session:hover .forget,
-.session:focus-within .forget {
-  visibility: visible;
-}
 
 .empty {
   margin: 0;
@@ -122,17 +84,17 @@ body {
 }
 
 .state-permission,
-.state-question {
+.state-input {
   --state-color: var(--vscode-charts-orange);
 }
 
 .state-permission .label,
-.state-question .label {
+.state-input .label {
   font-weight: 600;
 }
 
 .state-permission .dot,
-.state-question .dot {
+.state-input .dot {
   animation: pulse 1.6s ease-in-out infinite;
 }
 
@@ -144,13 +106,12 @@ body {
   --state-color: var(--vscode-charts-green);
 }
 
-.state-error {
+.state-failed {
   --state-color: var(--vscode-charts-red);
 }
 
-.state-interrupted,
 .state-idle,
-.state-inactive {
+.state-stopped {
   --state-color: var(--vscode-disabledForeground);
 }
 

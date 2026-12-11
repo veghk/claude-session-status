@@ -1,64 +1,65 @@
 # Claude Session Status
 
+[![CI](https://github.com/veghk/claude-session-status/actions/workflows/ci.yml/badge.svg)](https://github.com/veghk/claude-session-status/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/veghk/claude-session-status)](https://github.com/veghk/claude-session-status/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/veghk/claude-session-status)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/veghk/claude-session-status?style=social)](https://github.com/veghk/claude-session-status/stargazers)
+
 A small VS Code tab that lists your Claude Code sessions and what each one is doing right now, so you can tell at a glance which one is waiting for you.
 
-![Claude Sessions tab](media/screenshot.png)
+![Claude Sessions tab next to four Claude Code tabs: clicking a waiting session jumps to its tab](media/demo.gif)
 
 ## What it shows
+
+![Claude Sessions tab](media/screenshot.png)
 
 | State | Meaning |
 | --- | --- |
 | Needs permission | Claude is waiting for you to allow a tool call |
-| Asking | Claude asked you a question |
-| Working | Claude is busy with a turn |
-| Done | The turn finished |
-| Interrupted | You stopped the turn |
-| Error | The turn ended with an API error |
-| Idle | The session started but has no prompt yet |
-| Not started | A Claude Code tab whose session has not started yet, for example after a window reload |
+| Needs input | Claude is waiting for an answer, for example to a question it asked |
+| Working | Claude is busy |
+| Idle | Claude is waiting for your next prompt |
+| Done, Failed, Stopped | How a background session ended |
 
 Sessions that are waiting for you are listed first, with the longest wait on top. The tab title and the status bar show how many are waiting. Click a row to switch to that session's Claude Code tab.
 
-After a window reload, Claude Code starts a tab's session only when you open the tab, so until then the session cannot report anything. The list still shows these tabs, as Not started.
-
-Sessions from the Claude Code extension and from the terminal both show up, whichever VS Code window they run in.
+Every running session shows up: tabs of the Claude Code extension in any VS Code window, terminal sessions and background sessions.
 
 ## How it works
 
-The extension adds a few [hooks](https://code.claude.com/docs/en/hooks) to `~/.claude/settings.json`. Claude Code runs them when a session changes state, and they call a short bash script that keeps the latest event of each session in a small file under `~/.claude/session-status/sessions/`. The tab watches that folder.
+The extension runs [`claude agents --json`](https://code.claude.com/docs/en/agent-view), the documented way to read session state from outside Claude Code: every 3 seconds while the tab is visible, every 15 seconds otherwise for the status bar. Sessions are told apart by their session id, so a renamed session stays the same row with its new name.
 
-Nothing leaves your machine. The only other thing the extension reads is the session transcript, to get the session title.
+It changes nothing in your Claude Code setup, and nothing leaves your machine.
 
 ## Getting started
 
 1. Install the extension: download the `.vsix` from [Releases](https://github.com/veghk/claude-session-status/releases), then run `code --install-extension claude-session-status-<version>.vsix`.
 2. Run **Claude Session Status: Open Claude Sessions** from the Command Palette.
-3. Click **Install hooks** in the banner.
-
-Claude Code picks up the hooks right away, so running sessions show up as soon as they do something.
 
 ## Requirements
 
-- Claude Code with hooks. Tested with 2.1.341; older versions may not know every hook event the extension uses.
-- bash. On Windows, that is Git Bash from Git for Windows, which Claude Code uses as well.
+- Claude Code with `claude agents`. Tested with 2.1.341.
+- The `claude` CLI on the PATH, or the Claude Code extension, which ships a copy of it. Set `claudeSessionStatus.claudePath` to use another one.
 
 ## Settings
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `claudeSessionStatus.hideAfterHours` | `12` | Hide sessions that reported nothing for this many hours |
 | `claudeSessionStatus.statusBar` | `true` | Show the waiting and working counts in the status bar |
+| `claudeSessionStatus.claudePath` | empty | Path of the Claude Code CLI |
 
-## Uninstalling
+## Upgrading from 0.1
 
-Run **Claude Session Status: Remove Hooks** first, then uninstall the extension. This takes only the extension's own entries out of `settings.json`. You can delete `~/.claude/session-status` afterwards.
+Versions 0.1.x read the state through hooks in `~/.claude/settings.json`. Version 0.2 removes those entries and the `~/.claude/session-status` folder the first time it starts, and leaves the rest of your settings alone.
 
 ## Known limitations
 
-- Clicking a row switches to the session's tab only in the current window. Sessions in the terminal or in another window just show their state.
-- Claude Code sends no event when you allow a tool call, so the row keeps saying Needs permission until that tool finishes.
-- Each hooked tool call starts bash once. That takes about 45 ms with Git Bash on Windows and a few ms on macOS and Linux.
-- If a session is killed without ending properly, it stays in the list until it is older than `hideAfterHours`. Hover over it and click the × to remove it.
+- Clicking a row opens the session only when its tab is in the current window, so a session is never opened twice. Sessions in the terminal or in another window just show their state.
+- Each check starts the CLI once, which takes about 0.2 s. A state change shows up within 3 seconds while the tab is visible.
+
+## Contributing
+
+Bug reports and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). If the extension saves you some tab switching, a ⭐ on the repo helps others find it.
 
 ## Development
 

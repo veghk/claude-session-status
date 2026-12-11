@@ -1,54 +1,54 @@
-export type SessionState =
-  | 'permission'
-  | 'question'
-  | 'working'
-  | 'error'
-  | 'interrupted'
-  | 'done'
-  | 'idle'
-  | 'inactive';
+export type SessionState = 'permission' | 'input' | 'working' | 'failed' | 'idle' | 'done' | 'stopped';
 
-/** What hook.sh writes for each session. */
-export interface HookRecord {
-  event: string;
-  notification_type?: string;
-  tool_name?: string;
-  transcript_path?: string;
+/** One entry of `claude agents --json`, the documented way to read session state. */
+export interface Agent {
+  sessionId: string;
+  name?: string;
   cwd?: string;
+  kind?: string;
+  /** Set while the session's process runs. */
+  status?: 'busy' | 'waiting' | 'idle';
+  waitingFor?: string;
+  /** Set for background sessions. */
+  state?: 'working' | 'blocked' | 'done' | 'failed' | 'stopped';
 }
 
-export function stateOf(record: HookRecord): SessionState | undefined {
-  switch (record.event) {
-    case 'SessionStart':
-      return 'idle';
-    case 'UserPromptSubmit':
-    case 'PostToolUse':
-    case 'PostToolUseFailure':
+const PERMISSION_WAITS = ['permission prompt', 'sandbox request'];
+
+export function stateOf(agent: Agent): SessionState {
+  switch (agent.status) {
+    case 'waiting':
+      return PERMISSION_WAITS.includes(agent.waitingFor ?? '') ? 'permission' : 'input';
+    case 'busy':
       return 'working';
-    case 'PreToolUse':
-      return record.tool_name === 'AskUserQuestion' ? 'question' : 'working';
-    case 'PermissionRequest':
-      return 'permission';
-    case 'Notification':
-      if (record.notification_type === 'permission_prompt') return 'permission';
-      if (record.notification_type === 'elicitation_dialog') return 'question';
-      return undefined;
-    case 'Stop':
-      return 'done';
-    case 'StopFailure':
-      return 'error';
-    case 'Interrupt':
-      return 'interrupted';
     default:
-      return undefined;
+      return fromBackground(agent.state);
+  }
+}
+
+/** An idle process, or a background session's own state. */
+function fromBackground(state: Agent['state']): SessionState {
+  switch (state) {
+    case 'working':
+      return 'working';
+    case 'blocked':
+      return 'input';
+    case 'failed':
+      return 'failed';
+    case 'stopped':
+      return 'stopped';
+    case 'done':
+      return 'done';
+    default:
+      return 'idle';
   }
 }
 
 export function needsAttention(state: SessionState): boolean {
-  return state === 'permission' || state === 'question';
+  return state === 'permission' || state === 'input';
 }
 
-const ORDER: SessionState[] = ['permission', 'question', 'working', 'error', 'interrupted', 'done', 'idle', 'inactive'];
+const ORDER: SessionState[] = ['permission', 'input', 'working', 'failed', 'idle', 'done', 'stopped'];
 
 export function stateRank(state: SessionState): number {
   return ORDER.indexOf(state);

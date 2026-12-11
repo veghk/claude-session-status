@@ -119,7 +119,8 @@ async function command(title) {
   const input = page.locator('.quick-input-widget input');
   for (let attempt = 0; !(await input.isVisible()); attempt++) {
     if (attempt === 5) throw new Error(`command palette did not open for ${title}`);
-    await page.locator('.statusbar').click({ position: { x: 600, y: 10 } });
+    // a click on the side bar title takes the keyboard back from a webview
+    if (attempt > 0) await page.locator('.part.sidebar .composite.title').first().click();
     await page.keyboard.press('Control+Shift+P');
     await page.waitForTimeout(500);
   }

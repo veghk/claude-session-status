@@ -1,10 +1,17 @@
 # Claude Session Status
 
+[![CI](https://github.com/veghk/claude-session-status/actions/workflows/ci.yml/badge.svg)](https://github.com/veghk/claude-session-status/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/veghk/claude-session-status)](https://github.com/veghk/claude-session-status/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/veghk/claude-session-status)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/veghk/claude-session-status?style=social)](https://github.com/veghk/claude-session-status/stargazers)
+
 A small VS Code tab that lists your Claude Code sessions and what each one is doing right now, so you can tell at a glance which one is waiting for you.
 
-![Claude Sessions tab](media/screenshot.png)
+![A lead session and its helper agents in the Claude Sessions tab](media/demo.gif)
 
 ## What it shows
+
+![Claude Sessions tab](media/screenshot.png)
 
 | State | Meaning |
 | --- | --- |
@@ -59,6 +66,10 @@ Run **Claude Session Status: Remove Hooks** first, then uninstall the extension.
 - Claude Code sends no event when you allow a tool call, so the row keeps saying Needs permission until that tool finishes.
 - Each hooked tool call starts bash once. That takes about 45 ms with Git Bash on Windows and a few ms on macOS and Linux.
 - If a session is killed without ending properly, it stays in the list until it is older than `hideAfterHours`. Hover over it and click the × to remove it.
+
+## Contributing
+
+Bug reports and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). If the extension saves you some tab switching, a ⭐ on the repo helps others find it.
 
 ## Development
 

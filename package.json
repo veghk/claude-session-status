@@ -25,7 +25,10 @@
     "claude code",
     "agents",
     "sessions",
-    "status"
+    "status",
+    "hooks",
+    "ai",
+    "anthropic"
   ],
   "main": "./out/extension.js",
   "activationEvents": [

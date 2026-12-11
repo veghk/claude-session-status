@@ -30,7 +30,7 @@ After a window reload, VS Code starts the session of a Claude Code tab only when
 
 ## How it works
 
-The extension runs [`claude agents --json`](https://code.claude.com/docs/en/agent-view), the documented way to read session state from outside Claude Code: every 3 seconds while the tab is visible, every 15 seconds otherwise for the status bar. Sessions are told apart by their session id, so a renamed session stays the same row with its new name.
+The extension runs [`claude agents --json`](https://code.claude.com/docs/en/agent-view), the documented way to read session state from outside Claude Code. It runs the command when a file in `~/.claude/sessions` changes, as each running session updates its file there when its state changes, and every 30 seconds in any case. Without that folder it checks every 3 seconds while the tab is visible and every 15 seconds otherwise. Sessions are told apart by their session id, so a renamed session stays the same row with its new name.
 
 It changes nothing in your Claude Code setup, and nothing leaves your machine.
 
@@ -59,7 +59,7 @@ Versions 0.1.x read the state through hooks in `~/.claude/settings.json`. Versio
 
 - Clicking a row opens the session only when its tab is in the current window, so a session is never opened twice. Sessions in the terminal or in another window just show their state.
 - Not started rows are found by tab label, as a tab whose session is not running has no session id yet.
-- Each check starts the CLI once, which takes about 0.2 s. A state change shows up within 3 seconds while the tab is visible.
+- Each check starts the CLI once, which takes about 0.2 s. The session folder is only a signal to check again: its files are internal to Claude Code, so the extension never reads them.
 
 ## Contributing
 

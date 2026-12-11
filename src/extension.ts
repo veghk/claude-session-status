@@ -16,7 +16,7 @@ const FOCUS_GROUP_COMMANDS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Si
 );
 
 export function activate(context: vscode.ExtensionContext): void {
-  const store = new SessionStore(claudeCommands);
+  const store = new SessionStore(claudeCommands, path.join(claudeDir(), 'sessions'));
   const host: PanelHost = {
     store,
     sessions: () => withSilentTabs(store.sessions, claudeTabs().map((tab) => tab.label)),
@@ -52,9 +52,8 @@ function claudeCommands(): string[] {
 }
 
 async function cleanUpLegacyHooks(): Promise<void> {
-  const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
   try {
-    if (await removeLegacyHooks(claudeDir)) {
+    if (await removeLegacyHooks(claudeDir())) {
       vscode.window.showInformationMessage(
         'Claude Session Status no longer needs hooks and removed the ones an earlier version added to the Claude Code settings.',
       );
@@ -116,4 +115,8 @@ function statusBar(store: SessionStore): vscode.Disposable {
       if (e.affectsConfiguration('claudeSessionStatus.statusBar')) update();
     }),
   );
+}
+
+function claudeDir(): string {
+  return process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 }

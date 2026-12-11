@@ -2,6 +2,7 @@
 
 ## 0.2.1
 
+- Check the sessions when a session file changes instead of every few seconds, so a change shows up at once
 - Show the Claude Code tabs whose session is not running yet, as after a window reload, and open them on click
 
 ## 0.2.0

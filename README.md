@@ -7,7 +7,7 @@
 
 A small VS Code tab that lists your Claude Code sessions and what each one is doing right now, so you can tell at a glance which one is waiting for you.
 
-![A lead session and its helper agents in the Claude Sessions tab](media/demo.gif)
+![Claude Sessions tab next to four Claude Code tabs: clicking a waiting session jumps to its tab](media/demo.gif)
 
 ## What it shows
 

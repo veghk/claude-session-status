@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Switch to a running session's tab directly instead of through a `vscode://` link, which did not always reach the window
+- Add an end-to-end check that clicks through the tab in a second VS Code window
+
 ## 0.2.1
 
 - Check the sessions when a session file changes instead of every few seconds, so a change shows up at once

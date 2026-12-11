@@ -20,6 +20,8 @@ npm run package   # builds the .vsix
 
 Press F5 in VS Code to start an Extension Development Host with the extension loaded.
 
+`npm run e2e` checks the tab end to end in a second VS Code window, with the Claude Code extension you have installed. It opens two Claude Code tabs, sends each the prompt `Reply with only: ok`, then clicks the rows, moves the tab and reloads the window. Set `CODE_EXE` to the VS Code executable outside Windows. It does not run in CI, as it needs a signed-in Claude Code.
+
 - `src/` is the extension (TypeScript)
 - `media/` holds the webview script and styles of the tab
 - `scripts/demo.py` renders `media/demo.gif` and `media/screenshot.png` from that script and those styles, so both stay in step with the tab. It needs Python with Pillow and Playwright (`pip install pillow playwright`, then `playwright install chromium`): run `python scripts/demo.py`

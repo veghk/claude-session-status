@@ -70,12 +70,7 @@ async function openSession(session: Session): Promise<void> {
     vscode.window.showInformationMessage(`"${session.title}" is not open in a Claude Code tab in this window.`);
     return;
   }
-  if (!session.tabOnly) {
-    const uri = vscode.Uri.parse(`${vscode.env.uriScheme}://${CLAUDE_EXTENSION_ID}/open?session=${encodeURIComponent(session.id)}`);
-    await vscode.env.openExternal(uri);
-    return;
-  }
-  // no session id to open by: show the tab, which starts its session
+  // showing a tab also starts a session that is not running yet
   const focusGroup = FOCUS_GROUP_COMMANDS[tab.group.viewColumn - 1];
   if (focusGroup) await vscode.commands.executeCommand(focusGroup);
   await vscode.commands.executeCommand('workbench.action.openEditorAtIndex', tab.group.tabs.indexOf(tab));

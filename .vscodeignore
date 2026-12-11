@@ -9,3 +9,4 @@ tsconfig.json
 media/screenshot.png
 media/statusbar.png
 media/demo.gif
+scripts/**

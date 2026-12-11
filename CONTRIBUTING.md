@@ -22,6 +22,7 @@ Press F5 in VS Code to start an Extension Development Host with the extension lo
 
 - `src/` is the extension (TypeScript)
 - `media/` holds the webview script and styles of the tab
+- `scripts/demo.py` renders `media/demo.gif` and `media/screenshot.png` from that script and those styles, so both stay in step with the tab. It needs Python with Pillow and Playwright (`pip install pillow playwright`, then `playwright install chromium`): run `python scripts/demo.py`
 
 Keep pull requests small and focused, add a test when you change how a state is worked out, and add a line to `CHANGELOG.md`.
 

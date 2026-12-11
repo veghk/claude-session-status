@@ -19,7 +19,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-        env:
-          # Git Bash, not the WSL launcher that comes first on the PATH
-          HOOK_TEST_BASH: ${{ runner.os == 'Windows' && 'C:\Program Files\Git\bin\bash.exe' || 'bash' }}
       - run: npx vsce package

@@ -1,4 +1,4 @@
-export type SessionState = 'permission' | 'input' | 'working' | 'failed' | 'idle' | 'done' | 'stopped';
+export type SessionState = 'permission' | 'input' | 'working' | 'failed' | 'idle' | 'done' | 'stopped' | 'inactive';
 
 /** One entry of `claude agents --json`, the documented way to read session state. */
 export interface Agent {
@@ -48,7 +48,7 @@ export function needsAttention(state: SessionState): boolean {
   return state === 'permission' || state === 'input';
 }
 
-const ORDER: SessionState[] = ['permission', 'input', 'working', 'failed', 'idle', 'done', 'stopped'];
+const ORDER: SessionState[] = ['permission', 'input', 'working', 'failed', 'idle', 'done', 'stopped', 'inactive'];
 
 export function stateRank(state: SessionState): number {
   return ORDER.indexOf(state);

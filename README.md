@@ -20,10 +20,13 @@ A small VS Code tab that lists your Claude Code sessions and what each one is do
 | Working | Claude is busy |
 | Idle | Claude is waiting for your next prompt |
 | Done, Failed, Stopped | How a background session ended |
+| Not started | A Claude Code tab whose session is not running yet |
 
 Sessions that are waiting for you are listed first, with the longest wait on top. The tab title and the status bar show how many are waiting. Click a row to switch to that session's Claude Code tab.
 
 Every running session shows up: tabs of the Claude Code extension in any VS Code window, terminal sessions and background sessions.
+
+After a window reload, VS Code starts the session of a Claude Code tab only when you open the tab. Until then the list shows that tab as Not started, and clicking it opens the tab.
 
 ## How it works
 
@@ -55,6 +58,7 @@ Versions 0.1.x read the state through hooks in `~/.claude/settings.json`. Versio
 ## Known limitations
 
 - Clicking a row opens the session only when its tab is in the current window, so a session is never opened twice. Sessions in the terminal or in another window just show their state.
+- Not started rows are found by tab label, as a tab whose session is not running has no session id yet.
 - Each check starts the CLI once, which takes about 0.2 s. A state change shows up within 3 seconds while the tab is visible.
 
 ## Contributing

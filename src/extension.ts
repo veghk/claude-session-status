@@ -7,14 +7,21 @@ import { PANEL_VIEW_TYPE, PanelHost, SessionsPanel } from './panel';
 import { Session } from './sessions';
 import { needsAttention } from './state';
 import { SessionStore } from './store';
-import { tabLabelMatches } from './tabs';
+import { tabLabelMatches, withSilentTabs } from './tabs';
 
 const CLAUDE_EXTENSION_ID = 'anthropic.claude-code';
 const CLAUDE_PANEL_VIEW_TYPE = 'claudeVSCodePanel';
+const FOCUS_GROUP_COMMANDS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'].map(
+  (n) => `workbench.action.focus${n}EditorGroup`,
+);
 
 export function activate(context: vscode.ExtensionContext): void {
   const store = new SessionStore(claudeCommands);
-  const host: PanelHost = { store, openSession };
+  const host: PanelHost = {
+    store,
+    sessions: () => withSilentTabs(store.sessions, claudeTabs().map((tab) => tab.label)),
+    openSession,
+  };
 
   context.subscriptions.push(
     store,
@@ -57,22 +64,28 @@ async function cleanUpLegacyHooks(): Promise<void> {
   }
 }
 
-/** Opens the session by id, but only when its tab is in this window, so it is never opened twice. */
+/** Opens a running session by id, but only when its tab is in this window, so it is never opened twice. */
 async function openSession(session: Session): Promise<void> {
-  const isOpenHere = vscode.window.tabGroups.all
-    .flatMap((group) => group.tabs)
-    .some(
-      (tab) =>
-        tab.input instanceof vscode.TabInputWebview &&
-        tab.input.viewType.endsWith(CLAUDE_PANEL_VIEW_TYPE) &&
-        tabLabelMatches(tab.label, session.title),
-    );
-  if (!isOpenHere) {
+  const tab = claudeTabs().find((t) => (session.tabOnly ? session.id === `tab:${t.label}` : tabLabelMatches(t.label, session.title)));
+  if (!tab) {
     vscode.window.showInformationMessage(`"${session.title}" is not open in a Claude Code tab in this window.`);
     return;
   }
-  const uri = vscode.Uri.parse(`${vscode.env.uriScheme}://${CLAUDE_EXTENSION_ID}/open?session=${encodeURIComponent(session.id)}`);
-  await vscode.env.openExternal(uri);
+  if (!session.tabOnly) {
+    const uri = vscode.Uri.parse(`${vscode.env.uriScheme}://${CLAUDE_EXTENSION_ID}/open?session=${encodeURIComponent(session.id)}`);
+    await vscode.env.openExternal(uri);
+    return;
+  }
+  // no session id to open by: show the tab, which starts its session
+  const focusGroup = FOCUS_GROUP_COMMANDS[tab.group.viewColumn - 1];
+  if (focusGroup) await vscode.commands.executeCommand(focusGroup);
+  await vscode.commands.executeCommand('workbench.action.openEditorAtIndex', tab.group.tabs.indexOf(tab));
+}
+
+function claudeTabs(): vscode.Tab[] {
+  return vscode.window.tabGroups.all
+    .flatMap((group) => group.tabs)
+    .filter((tab) => tab.input instanceof vscode.TabInputWebview && tab.input.viewType.endsWith(CLAUDE_PANEL_VIEW_TYPE));
 }
 
 function statusBar(store: SessionStore): vscode.Disposable {

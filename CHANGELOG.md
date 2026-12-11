@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Show the Claude Code tabs whose session is not running yet, as after a window reload, and open them on click
+
 ## 0.2.0
 
 - Read the sessions from `claude agents --json`, the documented interface, instead of hooks and transcripts

@@ -7,6 +7,8 @@ export interface Session {
   since: number;
   title: string;
   cwd: string;
+  /** A Claude Code tab of this window whose session is not running. */
+  tabOnly?: boolean;
 }
 
 export function parseAgents(json: string): Agent[] {

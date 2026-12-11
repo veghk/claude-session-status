@@ -9,6 +9,7 @@
     idle: 'Idle',
     done: 'Done',
     stopped: 'Stopped',
+    inactive: 'Not started',
   };
 
   const list = document.getElementById('sessions');
@@ -74,9 +75,9 @@
     row.className = `session state-${session.state}`;
     row.title = session.cwd;
     setText(row, '.title', session.title);
-    setText(row, '.path', shortPath(session.cwd));
+    setText(row, '.path', session.tabOnly ? 'open the tab to start it' : shortPath(session.cwd));
     setText(row, '.label', LABELS[session.state] ?? session.state);
-    setText(row, '.age', age(session.since));
+    setText(row, '.age', session.tabOnly ? '' : age(session.since));
   }
 
   function setText(row, selector, text) {

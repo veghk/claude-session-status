@@ -3,7 +3,8 @@ import { tmpdir } from 'os';
 import * as path from 'path';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { Settings, parseSettings, removeLegacyHooks, withoutLegacyHooks } from '../legacy';
+import { Settings, parseSettings } from '../hooks';
+import { removeLegacyHooks, withoutLegacyHooks } from '../legacy';
 
 const LEGACY = { type: 'command', command: `source '/home/me/.claude/session-status/hook.sh'`, shell: 'bash', timeout: 5 };
 const FOREIGN = { type: 'command', command: 'notify-send done' };

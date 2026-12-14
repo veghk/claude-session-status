@@ -95,3 +95,25 @@ describe('sortSessions', () => {
     );
   });
 });
+
+describe('background tasks', () => {
+  const shell = (parent: number, started: number) => ({ parent, started });
+
+  it('counts every command of an idle session, and none of other processes', () => {
+    const [session] = new SessionTracker().update([agent({ pid: 7, status: 'idle' })], 1000, [shell(7, 10), shell(7, 900), shell(8, 10)]);
+    assert.equal(session.tasks, 2);
+  });
+
+  it('counts only commands older than the current work of a busy session', () => {
+    const tracker = new SessionTracker();
+    tracker.update([agent({ pid: 7, status: 'idle' })], 1000);
+    const [session] = tracker.update([agent({ pid: 7, status: 'busy' })], 2000, [shell(7, 1500), shell(7, 2500)]);
+    assert.equal(session.state, 'working');
+    assert.equal(session.tasks, 1);
+  });
+
+  it('counts none for a busy session whose start it did not see', () => {
+    const [session] = new SessionTracker().update([agent({ pid: 7, status: 'busy' })], 2000, [shell(7, 10)]);
+    assert.equal(session.tasks, undefined);
+  });
+});

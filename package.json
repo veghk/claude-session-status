@@ -40,6 +40,16 @@
         "command": "claudeSessionStatus.open",
         "title": "Open Claude Sessions",
         "category": "Claude Session Status"
+      },
+      {
+        "command": "claudeSessionStatus.enableSubagents",
+        "title": "Show Subagents",
+        "category": "Claude Session Status"
+      },
+      {
+        "command": "claudeSessionStatus.disableSubagents",
+        "title": "Stop Showing Subagents",
+        "category": "Claude Session Status"
       }
     ],
     "configuration": {

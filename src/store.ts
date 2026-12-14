@@ -1,8 +1,12 @@
 import { execFile } from 'child_process';
 import { EventEmitter } from 'events';
 import * as fs from 'fs';
+import * as path from 'path';
 import type { Disposable } from 'vscode';
+import { readEventsFile } from './hooks';
 import { Session, SessionTracker, parseAgents } from './sessions';
+import { Agent } from './state';
+import { ListShells, Shell, listShells } from './tasks';
 
 const FAST_MS = 3_000;
 const SLOW_MS = 15_000;
@@ -28,6 +32,7 @@ export class SessionStore implements Disposable {
   private stale = false;
   private fast = false;
   private watcher?: fs.FSWatcher;
+  private eventsWatcher?: fs.FSWatcher;
   private disposed = false;
   private working?: string;
 
@@ -35,11 +40,15 @@ export class SessionStore implements Disposable {
    * @param commands candidate claude executables, tried in order until one runs
    * @param sessionDir folder where each running session keeps a file
    * @param run runs `<command> agents --json` and resolves with its output
+   * @param shells lists the Bash commands sessions are running
+   * @param eventsFile where the optional hooks write, if they are on
    */
   constructor(
     private readonly commands: () => string[],
     private readonly sessionDir: string,
     private readonly run: RunCli = runAgents,
+    private readonly shells: ListShells = listShells,
+    private readonly eventsFile?: string,
   ) {
     this.schedule(0);
   }
@@ -78,6 +87,7 @@ export class SessionStore implements Disposable {
     this.disposed = true;
     clearTimeout(this.timer);
     this.watcher?.close();
+    this.eventsWatcher?.close();
     this.changed.removeAllListeners();
   }
 
@@ -87,15 +97,21 @@ export class SessionStore implements Disposable {
   }
 
   private watch(): void {
-    if (this.watcher || this.disposed) return;
+    if (this.disposed) return;
+    this.watcher ??= this.watchDir(this.sessionDir, () => (this.watcher = undefined));
+    if (this.eventsFile) this.eventsWatcher ??= this.watchDir(path.dirname(this.eventsFile), () => (this.eventsWatcher = undefined));
+  }
+
+  private watchDir(dir: string, onClose: () => void): fs.FSWatcher | undefined {
     try {
-      this.watcher = fs.watch(this.sessionDir, () => this.schedule(SETTLE_MS));
-      this.watcher.on('error', () => {
-        this.watcher?.close();
-        this.watcher = undefined;
+      const watcher = fs.watch(dir, () => this.schedule(SETTLE_MS));
+      watcher.on('error', () => {
+        watcher.close();
+        onClose();
       });
+      return watcher;
     } catch {
-      this.watcher = undefined;
+      return undefined;
     }
   }
 
@@ -108,8 +124,10 @@ export class SessionStore implements Disposable {
     this.stale = false;
     this.watch();
     try {
-      const output = await this.agentsJson();
-      this.publish(this.tracker.update(parseAgents(output)), undefined);
+      const agents = parseAgents(await this.agentsJson());
+      const live = new Set(agents.map((agent) => agent.sessionId));
+      const hooked = this.eventsFile ? readEventsFile(this.eventsFile, live) : undefined;
+      this.publish(this.tracker.update(agents, Date.now(), await this.runningShells(agents), hooked), undefined);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.publish(this.current, message.split('\n')[0]);
@@ -122,6 +140,16 @@ export class SessionStore implements Disposable {
   private idleDelay(): number {
     if (this.watcher) return WATCHED_MS;
     return this.fast ? FAST_MS : SLOW_MS;
+  }
+
+  /** Without the process list the sessions still show, just without their background commands. */
+  private async runningShells(agents: Agent[]): Promise<Shell[]> {
+    if (!agents.some((agent) => typeof agent.pid === 'number')) return [];
+    try {
+      return await this.shells();
+    } catch {
+      return [];
+    }
   }
 
   private async agentsJson(): Promise<string> {

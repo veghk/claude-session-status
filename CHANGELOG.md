@@ -3,6 +3,8 @@
 ## 0.2.3
 
 - Keep the editor group sizes when a click switches to a tab in a group shrunk to its minimum
+- Show how many Bash commands a session runs in the background, under its state
+- Optionally show subagents too, through hooks that a command adds to the Claude Code settings
 
 ## 0.2.2
 

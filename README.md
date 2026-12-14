@@ -6,6 +6,8 @@
 
 A small VS Code tab that lists your Claude Code sessions and what each one is doing right now, so you can tell at a glance which one is waiting for you.
 
+Made for Claude Code only, it reads Claude Code's documented state instead of guessing from log files.
+
 ![Claude Sessions tab next to four Claude Code tabs: clicking a waiting session jumps to its tab](media/demo.gif)
 
 ## Setup
@@ -35,6 +37,22 @@ The extension reads the sessions from [`claude agents --json`](https://code.clau
 
 Waiting sessions come first, the longest wait on top, and the status bar counts them. Clicking a row switches to that session's Claude Code tab in the current window.
 
-The extension changes nothing in your Claude Code setup, and nothing leaves your machine.
+Under its state a row shows what the session runs in the background, such as `Idle` over `2 tasks`. Background Bash commands are counted from the processes of the session, with no setup. A command started during the current turn shows up when the turn ends, since until then it cannot be told apart from Claude's own command.
+
+### Showing subagents
+
+Subagents run inside the session's process, so only [hooks](https://code.claude.com/docs/en/hooks) can report them. Run **Claude Session Status: Show Subagents** to add three hooks to `~/.claude/settings.json`. After that a row reads `2 tasks · 1 agent`, and the task count comes from Claude Code itself. **Stop Showing Subagents** removes them again.
+
+The hooks append each event to `~/.claude/claude-session-status/events.jsonl`, which the extension keeps short. To add them by hand, put this in the `hooks` of your settings:
+
+```json
+"Stop": [{ "hooks": [{ "type": "command", "async": true, "command": "f=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/claude-session-status/events.jsonl\"; mkdir -p \"${f%/*}\" && awk 1 >> \"$f\"" }] }],
+"SubagentStart": [ ...the same ],
+"SubagentStop": [ ...the same ]
+```
+
+The command needs a POSIX shell, which on Windows is the Git Bash that Claude Code uses.
+
+Apart from these optional hooks the extension changes nothing in your Claude Code setup, and nothing leaves your machine.
 
 Not affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic. [MIT](LICENSE) license.

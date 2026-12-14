@@ -3,6 +3,7 @@ export type SessionState = 'permission' | 'input' | 'working' | 'failed' | 'idle
 /** One entry of `claude agents --json`, the documented way to read session state. */
 export interface Agent {
   sessionId: string;
+  pid?: number;
   name?: string;
   cwd?: string;
   kind?: string;

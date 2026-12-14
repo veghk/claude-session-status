@@ -66,7 +66,9 @@
     row.tabIndex = 0;
     const text = element('div', 'text');
     text.append(element('div', 'title'), element('div', 'path'));
-    row.append(element('span', 'dot'), text, element('span', 'label'), element('span', 'age'));
+    const status = element('div', 'status');
+    status.append(element('div', 'label'), element('div', 'tasks'));
+    row.append(element('span', 'dot'), text, status, element('span', 'age'));
     rows.set(id, row);
     return row;
   }
@@ -77,7 +79,12 @@
     setText(row, '.title', session.title);
     setText(row, '.path', session.tabOnly ? 'open the tab to start it' : shortPath(session.cwd));
     setText(row, '.label', LABELS[session.state] ?? session.state);
+    setText(row, '.tasks', [count(session.tasks, 'task'), count(session.agents, 'agent')].filter(Boolean).join(' · '));
     setText(row, '.age', session.tabOnly ? '' : age(session.since));
+  }
+
+  function count(n, noun) {
+    return n ? `${n} ${noun}${n === 1 ? '' : 's'}` : '';
   }
 
   function setText(row, selector, text) {

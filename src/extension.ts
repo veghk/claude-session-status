@@ -1,7 +1,8 @@
-import { existsSync } from 'fs';
+import { existsSync, promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { EVENTS_FILE, addHooks, parseSettings, removeHooks, writeSettings } from './hooks';
 import { removeLegacyHooks } from './legacy';
 import { PANEL_VIEW_TYPE, PanelHost, SessionsPanel } from './panel';
 import { Session } from './sessions';
@@ -16,7 +17,7 @@ const FOCUS_GROUP_COMMANDS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Si
 );
 
 export function activate(context: vscode.ExtensionContext): void {
-  const store = new SessionStore(claudeCommands, path.join(claudeDir(), 'sessions'));
+  const store = new SessionStore(claudeCommands, path.join(claudeDir(), 'sessions'), undefined, undefined, path.join(claudeDir(), EVENTS_FILE));
   const host: PanelHost = {
     store,
     sessions: () => withSilentTabs(store.sessions, claudeTabs().map((tab) => tab.label)),
@@ -27,6 +28,8 @@ export function activate(context: vscode.ExtensionContext): void {
     store,
     statusBar(store),
     vscode.commands.registerCommand('claudeSessionStatus.open', () => SessionsPanel.show(context.extensionUri, host)),
+    vscode.commands.registerCommand('claudeSessionStatus.enableSubagents', () => setSubagentHooks(true, store)),
+    vscode.commands.registerCommand('claudeSessionStatus.disableSubagents', () => setSubagentHooks(false, store)),
     vscode.window.registerWebviewPanelSerializer(PANEL_VIEW_TYPE, {
       deserializeWebviewPanel: async (panel) => SessionsPanel.restore(panel, context.extensionUri, host),
     }),
@@ -49,6 +52,38 @@ function claudeCommands(): string[] {
     if (existsSync(bundled)) commands.push(bundled);
   }
   return commands;
+}
+
+/** Subagents are known only from hooks, so showing them is opt in. */
+async function setSubagentHooks(on: boolean, store: SessionStore): Promise<void> {
+  const file = path.join(claudeDir(), 'settings.json');
+  const events = path.join(claudeDir(), EVENTS_FILE);
+  try {
+    const text = await fs.readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => (error.code === 'ENOENT' ? '{}' : Promise.reject(error)));
+    const settings = parseSettings(text);
+    if (!settings) {
+      vscode.window.showErrorMessage(`${file} is not plain JSON, so it was left alone. The README shows the hooks to add by hand.`);
+      return;
+    }
+    if (on) {
+      const add = 'Add hooks';
+      const answer = await vscode.window.showInformationMessage(
+        'Show subagents?',
+        { modal: true, detail: `Adds three hooks to ${file}. When a turn or a subagent starts or ends, they append what is still running to ${events}.` },
+        add,
+      );
+      if (answer !== add) return;
+      await writeSettings(file, addHooks(settings));
+      vscode.window.showInformationMessage('Subagents show up after each session finishes its next turn.');
+    } else {
+      await writeSettings(file, removeHooks(settings));
+      await fs.rm(path.dirname(events), { recursive: true, force: true });
+      vscode.window.showInformationMessage('Removed the hooks. The list counts background commands only.');
+    }
+    store.refresh();
+  } catch (error) {
+    vscode.window.showErrorMessage(`Could not change ${file}: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 async function cleanUpLegacyHooks(): Promise<void> {

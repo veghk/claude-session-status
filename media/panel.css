@@ -66,9 +66,22 @@ body {
   font-size: 0.9em;
 }
 
+.status {
+  text-align: right;
+}
+
 .label {
   color: var(--state-color);
   font-size: 0.9em;
+}
+
+.tasks {
+  color: var(--vscode-charts-blue);
+  font-size: 0.85em;
+}
+
+.tasks:empty {
+  display: none;
 }
 
 .age {

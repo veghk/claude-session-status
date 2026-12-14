@@ -21,6 +21,7 @@ You need Claude Code with `claude agents` (tested with 2.1.341), and either the 
 | --- | --- | --- |
 | `claudeSessionStatus.claudePath` | empty | Path of the Claude Code CLI, if it is not found on its own |
 | `claudeSessionStatus.statusBar` | `true` | Show the waiting and working counts in the status bar |
+| `claudeSessionStatus.currentFolderOnly` | `false` | Show only the sessions started in a folder of this window |
 
 ## How it works
 
@@ -37,7 +38,7 @@ The extension reads the sessions from [`claude agents --json`](https://code.clau
 
 Waiting sessions come first, the longest wait on top, and the status bar counts them. Clicking a row switches to that session's Claude Code tab in the current window.
 
-Under its state a row shows what the session runs in the background, such as `Idle` over `2 tasks`. Background Bash commands are counted from the processes of the session, with no setup. A command started during the current turn shows up when the turn ends, since until then it cannot be told apart from Claude's own command.
+Under its state a row shows what the session runs in the background, such as `Idle` over `2 tasks`, and its tooltip lists them. Background Bash commands are counted from the processes of the session, with no setup. A command started during the current turn shows up when the turn ends, since until then it cannot be told apart from Claude's own command.
 
 ### Showing subagents
 

@@ -24,3 +24,15 @@ describe('parseWindows', () => {
     ]);
   });
 });
+
+describe('shell commands', () => {
+  it('reads the command from a Windows command line, quotes included', () => {
+    const line = `18108 1797240948853 "C:\\Program Files\\Git\\bin\\bash.exe" -c "source /c/Users/me/.claude/shell-snapshots/snapshot-bash-1.sh && { eval 'grep -n '\\"'\\"'a b'\\"'\\"' x.txt' < /dev/null; } && pwd"`;
+    assert.equal(parseWindows(line)[0].command, `grep -n 'a b' x.txt`);
+  });
+
+  it('reads the command from ps output', () => {
+    const line = `  412 00:05 /bin/zsh -c source /Users/me/.claude/shell-snapshots/snapshot-zsh-1.sh && { eval 'npm test -- --grep '\\''store'\\''' < /dev/null; }`;
+    assert.equal(parsePs(line, 10_000)[0].command, `npm test -- --grep 'store'`);
+  });
+});

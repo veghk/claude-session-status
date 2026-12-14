@@ -12,40 +12,67 @@ export interface Background {
   /** Shell commands, monitors and other tasks. */
   tasks: number;
   agents: number;
+  /** One line per task or subagent, for the tooltip. */
+  labels: string[];
+}
+
+interface Task {
+  type: string;
+  label: string;
+}
+
+interface ReportedTask {
+  id?: string;
+  type?: string;
+  description?: string;
+  command?: string;
+  agent_type?: string;
 }
 
 interface HookEvent {
   session_id?: string;
   hook_event_name?: string;
   agent_id?: string;
+  agent_type?: string;
   /** Only work still in flight. */
-  background_tasks?: Array<{ id?: string; type?: string }>;
+  background_tasks?: ReportedTask[];
 }
 
 /**
  * What each session runs in the background, as its hooks last reported.
  * Stop and SubagentStop carry the whole list; SubagentStart and SubagentStop also add or drop one subagent.
  */
-export function readEvents(text: string): Map<string, Map<string, string>> {
-  const sessions = new Map<string, Map<string, string>>();
+export function readEvents(text: string): Map<string, Map<string, Task>> {
+  const sessions = new Map<string, Map<string, Task>>();
   for (const line of text.split('\n')) {
     const event = parseLine(line);
     if (!event?.session_id) continue;
-    let running = sessions.get(event.session_id) ?? new Map<string, string>();
+    let running = sessions.get(event.session_id) ?? new Map<string, Task>();
     if (Array.isArray(event.background_tasks)) {
-      running = new Map(event.background_tasks.flatMap((task) => (task.id ? [[task.id, task.type ?? 'task']] : [])));
+      running = new Map(event.background_tasks.flatMap((task) => (task.id ? [[task.id, toTask(task)]] : [])));
     }
-    if (event.hook_event_name === 'SubagentStart' && event.agent_id) running.set(event.agent_id, 'subagent');
+    if (event.hook_event_name === 'SubagentStart' && event.agent_id) {
+      running.set(event.agent_id, toTask({ type: 'subagent', agent_type: event.agent_type }));
+    }
     if (event.hook_event_name === 'SubagentStop' && event.agent_id) running.delete(event.agent_id);
     sessions.set(event.session_id, running);
   }
   return sessions;
 }
 
-export function countBackground(running: Map<string, string>): Background {
-  let agents = 0;
-  for (const type of running.values()) if (type === 'subagent') agents++;
-  return { tasks: running.size - agents, agents };
+function toTask(task: ReportedTask): Task {
+  const type = task.type ?? 'task';
+  if (type === 'subagent') {
+    const label = task.agent_type && task.description ? `${task.agent_type}: ${task.description}` : (task.description ?? task.agent_type);
+    return { type, label: label ?? 'subagent' };
+  }
+  return { type, label: task.command ?? task.description ?? type };
+}
+
+export function countBackground(running: Map<string, Task>): Background {
+  const tasks = [...running.values()];
+  const agents = tasks.filter((task) => task.type === 'subagent').length;
+  return { tasks: tasks.length - agents, agents, labels: tasks.map((task) => task.label) };
 }
 
 /** Reads the events file, if the hooks are on, and keeps it small by rewriting only each live session's last list. */
@@ -63,14 +90,14 @@ export function readEventsFile(file: string, live: Set<string>): Map<string, Bac
   return counts;
 }
 
-function compact(file: string, sessions: Map<string, Map<string, string>>, live: Set<string>): void {
+function compact(file: string, sessions: Map<string, Map<string, Task>>, live: Set<string>): void {
   const lines = [...sessions]
     .filter(([id]) => live.has(id))
     .map(([id, running]) =>
       JSON.stringify({
         session_id: id,
         hook_event_name: 'Stop',
-        background_tasks: [...running].map(([taskId, type]) => ({ id: taskId, type })),
+        background_tasks: [...running].map(([id, task]) => ({ id, type: task.type, description: task.label })),
       }),
     );
   try {

@@ -5,7 +5,7 @@ import * as vscode from 'vscode';
 import { EVENTS_FILE, addHooks, parseSettings, removeHooks, writeSettings } from './hooks';
 import { removeLegacyHooks } from './legacy';
 import { PANEL_VIEW_TYPE, PanelHost, SessionsPanel } from './panel';
-import { Session } from './sessions';
+import { Session, inFolders } from './sessions';
 import { needsAttention } from './state';
 import { SessionStore } from './store';
 import { tabLabelMatches, withSilentTabs } from './tabs';
@@ -20,7 +20,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const store = new SessionStore(claudeCommands, path.join(claudeDir(), 'sessions'), undefined, undefined, path.join(claudeDir(), EVENTS_FILE));
   const host: PanelHost = {
     store,
-    sessions: () => withSilentTabs(store.sessions, claudeTabs().map((tab) => tab.label)),
+    sessions: () => withSilentTabs(shown(store.sessions), claudeTabs().map((tab) => tab.label)),
     openSession,
   };
 
@@ -35,10 +35,18 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('claudeSessionStatus.claudePath')) store.resetCommand();
+      if (e.affectsConfiguration('claudeSessionStatus.currentFolderOnly')) store.republish();
     }),
   );
 
   void cleanUpLegacyHooks();
+}
+
+/** All sessions, or with currentFolderOnly those started in a folder of this window. */
+function shown(sessions: Session[]): Session[] {
+  if (!vscode.workspace.getConfiguration('claudeSessionStatus').get<boolean>('currentFolderOnly', false)) return sessions;
+  const folders = (vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri.fsPath);
+  return folders.length > 0 ? sessions.filter((session) => inFolders(session.cwd, folders)) : sessions;
 }
 
 /** The configured CLI, else the one on the PATH, else the copy inside the Claude Code extension. */
@@ -132,7 +140,7 @@ function statusBar(store: SessionStore): vscode.Disposable {
   item.tooltip = 'Open Claude Sessions';
 
   const update = () => {
-    const sessions = store.sessions;
+    const sessions = shown(store.sessions);
     const enabled = vscode.workspace.getConfiguration('claudeSessionStatus').get<boolean>('statusBar', true);
     const waiting = sessions.filter((s) => needsAttention(s.state)).length;
     const working = sessions.filter((s) => s.state === 'working').length;

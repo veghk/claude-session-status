@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { Session, SessionTracker, parseAgents, sortSessions } from '../sessions';
+import { Session, SessionTracker, inFolders, parseAgents, sortSessions } from '../sessions';
 import { Agent, stateOf } from '../state';
 
 const agent = (fields: Partial<Agent> = {}): Agent => ({ sessionId: 's1', ...fields });
@@ -115,5 +115,25 @@ describe('background tasks', () => {
   it('counts none for a busy session whose start it did not see', () => {
     const [session] = new SessionTracker().update([agent({ pid: 7, status: 'busy' })], 2000, [shell(7, 10)]);
     assert.equal(session.tasks, undefined);
+  });
+});
+
+describe('inFolders', () => {
+  it('matches the folder and below it, whatever the case and slashes', () => {
+    assert.equal(inFolders('C:\\Users\\me\\Repo', ['c:/users/me/repo']), true);
+    assert.equal(inFolders('c:\\Users\\me\\Repo\\api', ['C:\\Users\\me\\Repo\\']), true);
+    assert.equal(inFolders('/home/me/repo-two', ['/home/me/repo']), false);
+    assert.equal(inFolders('/home/me', ['/home/me/repo']), false);
+  });
+});
+
+describe('background commands from processes', () => {
+  it('lists the commands an idle session runs', () => {
+    const [session] = new SessionTracker().update([agent({ pid: 7, status: 'idle' })], 1000, [
+      { parent: 7, started: 10, command: 'npm run watch' },
+      { parent: 7, started: 20 },
+    ]);
+    assert.equal(session.tasks, 2);
+    assert.deepEqual(session.background, ['npm run watch']);
   });
 });

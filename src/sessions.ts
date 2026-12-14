@@ -15,6 +15,8 @@ export interface Session {
   tasks?: number;
   /** Subagents, known only with the optional hooks on. */
   agents?: number;
+  /** What runs in the background, one line each. */
+  background?: string[];
 }
 
 export function parseAgents(json: string): Agent[] {
@@ -39,8 +41,10 @@ export class SessionTracker {
       const seenStart = same ? known.seenStart : known !== undefined;
       this.known.set(agent.sessionId, { state, since, seenStart });
       const reported = hooked.get(agent.sessionId);
-      const tasks = reported?.tasks ?? backgroundTasks(shells, agent.pid, state, since, seenStart);
+      const own = reported ? [] : backgroundShells(shells, agent.pid, state, since, seenStart);
+      const tasks = reported?.tasks ?? own.length;
       const subagents = reported?.agents ?? 0;
+      const background = reported?.labels ?? own.flatMap((shell) => (shell.command ? [shell.command] : []));
       return {
         id: agent.sessionId,
         state,
@@ -49,6 +53,7 @@ export class SessionTracker {
         cwd: agent.cwd ?? '',
         ...(tasks > 0 ? { tasks } : {}),
         ...(subagents > 0 ? { agents: subagents } : {}),
+        ...(background.length > 0 ? { background } : {}),
       };
     });
     for (const id of this.known.keys()) {
@@ -71,11 +76,21 @@ export function sortSessions(sessions: Session[]): Session[] {
  * An idle session runs only background commands. A busy one may run its own too, so only the commands
  * started before its current state count, and none when that start was not seen.
  */
-function backgroundTasks(shells: Shell[], pid: number | undefined, state: SessionState, since: number, seenStart: boolean): number {
-  if (pid === undefined) return 0;
+function backgroundShells(shells: Shell[], pid: number | undefined, state: SessionState, since: number, seenStart: boolean): Shell[] {
+  if (pid === undefined) return [];
   const own = shells.filter((shell) => shell.parent === pid);
-  if (state === 'idle') return own.length;
-  return seenStart ? own.filter((shell) => shell.started < since).length : 0;
+  if (state === 'idle') return own;
+  return seenStart ? own.filter((shell) => shell.started < since) : [];
+}
+
+/** Whether a session runs in one of the folders or below it. Case is ignored, as on Windows and macOS. */
+export function inFolders(cwd: string, folders: string[]): boolean {
+  const normal = (dir: string) => dir.replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase();
+  const dir = normal(cwd);
+  return folders.some((folder) => {
+    const root = normal(folder);
+    return dir === root || dir.startsWith(root + '/');
+  });
 }
 
 function folderName(cwd: string | undefined): string | undefined {

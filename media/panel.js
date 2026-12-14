@@ -75,12 +75,16 @@
 
   function fillRow(row, session) {
     row.className = `session state-${session.state}`;
-    row.title = session.cwd;
+    row.title = [session.cwd, ...(session.background ?? []).map((line) => `• ${clip(line, 120)}`)].join('\n');
     setText(row, '.title', session.title);
     setText(row, '.path', session.tabOnly ? 'open the tab to start it' : shortPath(session.cwd));
     setText(row, '.label', LABELS[session.state] ?? session.state);
     setText(row, '.tasks', [count(session.tasks, 'task'), count(session.agents, 'agent')].filter(Boolean).join(' · '));
     setText(row, '.age', session.tabOnly ? '' : age(session.since));
+  }
+
+  function clip(text, max) {
+    return text.length > max ? `${text.slice(0, max - 1)}…` : text;
   }
 
   function count(n, noun) {

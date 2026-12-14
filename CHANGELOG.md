@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4
+
+- Describe the extension with the words people search the Marketplace for
+- List the background tasks and subagents of a session in its row's tooltip
+- Add `claudeSessionStatus.currentFolderOnly` to show only the sessions started in a folder of this window
+- Link the issues and the repository from the Marketplace page
+
 ## 0.2.3
 
 - Keep the editor group sizes when a click switches to a tab in a group shrunk to its minimum

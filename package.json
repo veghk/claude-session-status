@@ -1,10 +1,18 @@
 {
   "name": "claude-session-status",
   "displayName": "Claude Session Status",
-  "description": "A compact tab that shows what each Claude Code session is doing: working, asking a question, waiting for permission or done.",
-  "version": "0.2.3",
+  "description": "Track and monitor every Claude Code session in one compact tab: working, waiting for input or permission, background tasks and subagents.",
+  "version": "0.2.4",
   "publisher": "veghk",
   "license": "MIT",
+  "homepage": "https://github.com/veghk/claude-session-status#readme",
+  "bugs": {
+    "url": "https://github.com/veghk/claude-session-status/issues"
+  },
+  "galleryBanner": {
+    "color": "#1E1F24",
+    "theme": "dark"
+  },
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
@@ -18,14 +26,22 @@
     "vscode": "^1.90.0"
   },
   "categories": [
-    "Other"
+    "AI"
   ],
   "keywords": [
     "claude",
     "claude code",
+    "claude code sessions",
     "agents",
     "sessions",
+    "session manager",
     "status",
+    "monitor",
+    "tracker",
+    "tracking",
+    "subagents",
+    "background tasks",
+    "multi-agent",
     "ai",
     "anthropic"
   ],
@@ -59,6 +75,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show the number of waiting and working sessions in the status bar."
+        },
+        "claudeSessionStatus.currentFolderOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show only the sessions started in a folder of this window."
         },
         "claudeSessionStatus.claudePath": {
           "type": "string",

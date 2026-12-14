@@ -77,6 +77,11 @@ export class SessionStore implements Disposable {
     this.schedule(0);
   }
 
+  /** Tells listeners again, after a setting that filters the list changed. */
+  republish(): void {
+    if (!this.disposed) this.changed.emit('change');
+  }
+
   /** Looks for the CLI again, after its setting changed. */
   resetCommand(): void {
     this.working = undefined;

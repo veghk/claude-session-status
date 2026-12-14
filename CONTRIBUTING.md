@@ -35,10 +35,4 @@ Issues labelled [good first issue](https://github.com/veghk/claude-session-statu
 1. Bump the version in `package.json` and `package-lock.json`, and add its section to `CHANGELOG.md`.
 2. Run `npm test` and `npm run e2e`, then build the package with `npx vsce package`.
 3. Tag the commit `vX.Y.Z`, push the tag and attach the `.vsix` to a GitHub release.
-4. Publish the same `.vsix` with the publisher tokens in `VSCE_PAT` and `OVSX_PAT`:
-
-```sh
-npx vsce publish --packagePath claude-session-status-X.Y.Z.vsix
-npx ovsx publish claude-session-status-X.Y.Z.vsix
-```
-
+4. Publishing the GitHub release runs `.github/workflows/publish.yml`, which publishes to the VS Code Marketplace through [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension), with no token. The publisher `veghk` trusts that workflow under its Trusted Publishing policies.

@@ -1,7 +1,7 @@
 # Claude Session Status
 
 [![CI](https://github.com/veghk/claude-session-status/actions/workflows/ci.yml/badge.svg)](https://github.com/veghk/claude-session-status/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/veghk/claude-session-status)](https://github.com/veghk/claude-session-status/releases/latest)
+[![Marketplace](https://img.shields.io/visual-studio-marketplace/v/veghk.claude-session-status)](https://marketplace.visualstudio.com/items?itemName=veghk.claude-session-status)
 [![License: MIT](https://img.shields.io/github/license/veghk/claude-session-status)](LICENSE)
 
 A small VS Code tab that lists your Claude Code sessions and what each one is doing right now, so you can tell at a glance which one is waiting for you.
@@ -12,7 +12,7 @@ Made for Claude Code only, it reads Claude Code's documented state instead of gu
 
 ## Setup
 
-1. Download the `.vsix` from [Releases](https://github.com/veghk/claude-session-status/releases) and run `code --install-extension claude-session-status-<version>.vsix`.
+1. Install [Claude Session Status](https://marketplace.visualstudio.com/items?itemName=veghk.claude-session-status) from the Marketplace, or run `code --install-extension veghk.claude-session-status`.
 2. Run **Claude Session Status: Open Claude Sessions** from the Command Palette.
 
 You need Claude Code with `claude agents` (tested with 2.1.341), and either the `claude` CLI on the PATH or the Claude Code extension, which ships a copy of it.
